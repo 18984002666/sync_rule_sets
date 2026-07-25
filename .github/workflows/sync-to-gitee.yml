@@ -9,30 +9,19 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
       - name: Download Latest Rules
         run: |
           mkdir -p rules
-          # 从 SagerNet 官方下载最新的二进制规则集
           curl -sSL -o rules/geosite-cn.srs https://github.com/SagerNet/sing-geosite/raw/rule-set/geosite-cn.srs
           curl -sSL -o rules/geoip-cn.srs https://github.com/SagerNet/sing-geoip/raw/rule-set/geoip-cn.srs
 
-      - name: Commit to GitHub
+      - name: Push Directly to Gitee
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
         run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git init
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
           git add rules/
-          git commit -m "auto: sync latest rules" || exit 0
-          git push
-
-      - name: Sync to Gitee
-        uses: Yikun/hub-mirror-action@master
-        with:
-          src: github/18984002666
-          dst: gitee/osmud
-          dst_token: ${{ secrets.GITEE_TOKEN }}
-          account_type: user
-          static_list: 'rule_sets'
-          force_update: true
+          git commit -m "auto: update rules"
+          git push --force https://osmud:${GITEE_TOKEN}@gitee.com/osmud/rule_sets.git HEAD:main
